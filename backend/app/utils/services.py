@@ -1,33 +1,59 @@
 from bs4 import BeautifulSoup
+from datetime import datetime, timezone
+import uuid
 import requests
-from utils.models import Reference, Game
 
-def get_pagename_from_url(base_url:str) -> str:
-    last_path = base_url.split('/')[-1]
-    pagename = last_path.replace('_', " ")
-    return pagename
+from app.utils.models import Reference, Game
+from app.utils.db import DatabaseEngine
 
-def scrape_web_page(base_url:str, topic:str) -> list[Reference]:
+
+def _get_pagename_from_url(href: str) -> str:
+    last_path = href.split("/")[-1]
+    return last_path.replace("_", " ")
+
+
+def scrape_web_page(base_url: str, topic: str) -> list[Reference]:
     url = f"{base_url}/{topic}"
     headers = {"User-Agent": "Mozilla/5.0"}
     soup = BeautifulSoup(requests.get(url, headers=headers).content, "html.parser")
-    
+
     references = []
     for a in soup.select("p a[href^='/wiki/']"):
-        ref = Reference(link=a.text, page_name=get_pagename_from_url(a.text))
+        href = a.get("href")
+        if not href:
+            continue
+        ref = Reference(link=href, page_name=_get_pagename_from_url(href))
         references.append(ref)
 
     return references[:16]
 
-def create_game(starting_url, goal_url) -> Game:
-    game = Game(starting_url=starting_url, goal_url = goal_url)
-    return game
 
-def advance_game(next_step: str, game: Game) -> Game:
-    game.step_count = game.step_count + 1
+async def create_game(starting_url: str, goal_url: str, db: DatabaseEngine) -> dict:
+    game = Game(
+        id=str(uuid.uuid4()),
+        created_at=datetime.now(timezone.utc),
+        starting_url=starting_url,
+        goal_url=goal_url,
+    )
+    return await db.create_game(game.model_dump())
+
+
+async def advance_game(game_id: str, next_link: str, db: DatabaseEngine) -> dict | None:
+    game_doc = await db.get_game(game_id)
+    if game_doc is None:
+        return None
+
+    game = Game(**game_doc)
+    next_step = Reference(link=next_link, page_name=_get_pagename_from_url(next_link))
     game.steps.append(next_step)
+    game.step_count += 1
 
-    if game.end_url == next_step:
+    if next_link == game.goal_url:
         game.complete = True
-    
-    return game
+
+    update = {
+        "steps": [s.model_dump() for s in game.steps],
+        "step_count": game.step_count,
+        "complete": game.complete,
+    }
+    return await db.update_game(game_id, update)

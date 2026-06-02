@@ -1,21 +1,23 @@
-from fastapi import APIRouter
-from utils.services import scrape_web_page, create_game, advance_game
+from fastapi import APIRouter, HTTPException, Request
 
-from utils.config import config
+from app.utils import services
+from app.utils.config import config
 
 api = APIRouter()
 
 @api.get("/scrape-page")
 def get_page_links(topic: str):
-    references = scrape_web_page(base_url=config.base_url, topic=topic)
-    return references
+    return services.scrape_web_page(base_url=config.base_url, topic=topic)
 
-@api.post("start_game")
-def start_game(starting_url, goal_url):
-    game = create_game(starting_url, goal_url)
-    return game
+@api.post("/start-game")
+async def start_game(starting_url: str, goal_url: str, request: Request):
+    db = request.app.state.db
+    return await services.create_game(starting_url, goal_url, db)
 
-@api.patch("update_game")
-def update_game(next_step):
-    game = advance_game(next_step)
-    return game
+@api.patch("/advance-game")
+async def advance_game(game_id: str, next_link: str, request: Request):
+    db = request.app.state.db
+    result = await services.advance_game(game_id, next_link, db)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Game not found")
+    return result
