@@ -84,6 +84,14 @@ class DatabaseEngine:
         await self._conn.commit()
         return await self.get_game(game_id)
 
+    async def list_games(self) -> list[dict]:
+        cursor = await self._conn.execute(
+            "SELECT id, created_at, starting_url, goal_url, step_count, complete "
+            "FROM games ORDER BY created_at DESC"
+        )
+        rows = await cursor.fetchall()
+        return [{**dict(r), "complete": bool(dict(r)["complete"])} for r in rows]
+
     async def close(self):
         if self._conn:
             await self._conn.close()

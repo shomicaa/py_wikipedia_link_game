@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wikipedia Game</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ── Start Screen ── -->
+<div id="start-screen" class="screen active">
+  <div class="card">
+    <h1>Wikipedia Game</h1>
+    <p class="subtitle">Get from one Wikipedia topic to another by following links.</p>
+
+    <div class="form-group">
+      <label>Starting Topic</label>
+      <input id="starting-topic" type="text" placeholder="e.g. Donald_Trump or full Wikipedia URL" />
+    </div>
+    <div class="form-group">
+      <label>Goal Topic</label>
+      <input id="goal-topic" type="text" placeholder="e.g. Python_(programming_language)" />
+    </div>
+    <div id="start-error" class="error-msg" style="display:none;"></div>
+    <button id="start-btn" class="btn btn-primary btn-full">Start Game</button>
+    <button id="history-nav-btn" class="btn btn-secondary btn-full" style="margin-top:0.5rem;">View History</button>
+  </div>
+</div>
+
+<!-- ── Game Screen ── -->
+<div id="game-screen" class="screen">
+  <div class="game-header">
+    <div class="stat">
+      <span class="stat-label">Steps</span>
+      <span id="step-count" class="stat-value">0</span>
+    </div>
+    <div class="divider"></div>
+    <div class="goal-info">
+      <div class="goal-label">Goal</div>
+      <div id="goal-display" class="goal-value"></div>
+    </div>
+    <button id="give-up-btn" class="btn btn-secondary">Give Up</button>
+  </div>
+
+  <p class="instruction">Pick a link to follow:</p>
+  <div id="links-container"></div>
+</div>
+
+<!-- ── Win Screen ── -->
+<div id="win-screen" class="screen">
+  <div class="win-header card">
+    <div class="win-icon">🎉</div>
+    <h2>You reached the goal!</h2>
+    <p>Finished in <strong id="final-steps">0</strong> steps.</p>
+    <div class="btn-row">
+      <button id="win-history-btn" class="btn btn-secondary">View History</button>
+      <button id="play-again-btn" class="btn btn-primary">Play Again</button>
+    </div>
+  </div>
+  <div class="graph-card">
+    <div class="graph-card-title">Knowledge Graph — Your Path</div>
+    <div id="win-graph"></div>
+  </div>
+</div>
+
+<!-- ── History Screen ── -->
+<div id="history-screen" class="screen">
+  <div class="history-top">
+    <h2>Game History</h2>
+    <button id="history-back-btn" class="btn btn-secondary">← Back</button>
+  </div>
+
+  <div id="history-list"></div>
+
+  <div id="history-graph-card" class="graph-card" style="display:none;">
+    <div class="graph-card-title" id="history-graph-title"></div>
+    <div id="history-graph"></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+<script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+<script src="index.js"></script>
+</body>
+</html>

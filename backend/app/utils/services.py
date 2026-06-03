@@ -12,16 +12,26 @@ def _get_pagename_from_url(href: str) -> str:
     return last_path.replace("_", " ")
 
 
+_EXCLUDED_NAMESPACES = (
+    "/wiki/File:", "/wiki/Help:", "/wiki/Wikipedia:",
+    "/wiki/Special:", "/wiki/Talk:", "/wiki/Template:", "/wiki/Category:",
+)
+
+
 def scrape_web_page(base_url: str, topic: str) -> list[Reference]:
     url = f"{base_url}/{topic}"
     headers = {"User-Agent": "Mozilla/5.0"}
     soup = BeautifulSoup(requests.get(url, headers=headers).content, "html.parser")
 
+    seen = set()
     references = []
     for a in soup.select("p a[href^='/wiki/']"):
         href = a.get("href")
-        if not href:
+        if not href or href in seen:
             continue
+        if any(href.startswith(ns) for ns in _EXCLUDED_NAMESPACES):
+            continue
+        seen.add(href)
         ref = Reference(link=href, page_name=_get_pagename_from_url(href))
         references.append(ref)
 

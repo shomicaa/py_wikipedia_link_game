@@ -1,11 +1,9 @@
 from pydantic import BaseModel, Field
 from datetime import datetime
 
-
 class Reference(BaseModel):
     link: str
     page_name: str
-
 
 class Game(BaseModel):
     id: str

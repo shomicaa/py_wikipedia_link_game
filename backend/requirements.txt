@@ -1,0 +1,6 @@
+fastapi
+uvicorn[standard]
+aiosqlite
+beautifulsoup4
+requests
+pydantic

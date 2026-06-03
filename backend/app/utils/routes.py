@@ -21,3 +21,16 @@ async def advance_game(game_id: str, next_link: str, request: Request):
     if result is None:
         raise HTTPException(status_code=404, detail="Game not found")
     return result
+
+@api.get("/games")
+async def list_games(request: Request):
+    db = request.app.state.db
+    return await db.list_games()
+
+@api.get("/games/{game_id}")
+async def get_game(game_id: str, request: Request):
+    db = request.app.state.db
+    game = await db.get_game(game_id)
+    if game is None:
+        raise HTTPException(status_code=404, detail="Game not found")
+    return game
