@@ -3,6 +3,7 @@ const BASE_URL = 'http://localhost:8080';
 const state = {
   gameId: null,
   goalUrl: null,
+  currentTopic: null,
   stepCount: 0,
   lastGame: null,
 };
@@ -85,6 +86,24 @@ function buildGraphData(game) {
     edges.push({ from: i, to: i + 1, arrows: 'to' });
   });
 
+  if (!game.complete) {
+    const goalId = game.steps.length + 1;
+    nodes.push({
+      id: goalId,
+      label: topicLabel(game.goal_url) + '\n(not reached)',
+      color: { background: '#1c1917', border: '#57534e', highlight: { background: '#292524', border: '#78716c' } },
+      font: { color: '#78716c', size: 13 },
+      shapeProperties: { borderDashes: [6, 3] },
+    });
+    edges.push({
+      from: game.steps.length,
+      to: goalId,
+      arrows: 'to',
+      dashes: true,
+      color: { color: '#475569', opacity: 0.4 },
+    });
+  }
+
   return {
     nodes: new vis.DataSet(nodes),
     edges: new vis.DataSet(edges),
@@ -164,9 +183,11 @@ document.getElementById('start-btn').addEventListener('click', async () => {
     const game = await startGame(`/wiki/${startTopic}`, `/wiki/${goalTopic}`);
     state.gameId = game.id;
     state.goalUrl = `/wiki/${goalTopic}`;
+    state.currentTopic = startTopic;
     state.stepCount = 0;
 
     document.getElementById('step-count').textContent = '0';
+    document.getElementById('current-display').textContent = startTopic.replace(/_/g, ' ');
     document.getElementById('goal-display').textContent = topicLabel(state.goalUrl);
 
     showScreen('game-screen');
@@ -204,6 +225,8 @@ async function handleLinkClick(link) {
 
     showLoading();
     const topic = link.link.split('/wiki/').pop();
+    state.currentTopic = topic;
+    document.getElementById('current-display').textContent = link.page_name;
     const links = await scrape(topic);
     renderLinks(links);
   } catch (err) {
@@ -261,7 +284,7 @@ function renderHistoryList(games) {
         <span class="history-date">${formatDate(game.created_at)}</span>
       </div>`;
 
-    if (game.complete) {
+    if (game.complete || game.step_count > 0) {
       row.addEventListener('click', () => openHistoryGraph(game.id, row));
     }
 
@@ -297,6 +320,7 @@ document.getElementById('history-back-btn').addEventListener('click', () => show
 function resetState() {
   state.gameId = null;
   state.goalUrl = null;
+  state.currentTopic = null;
   state.stepCount = 0;
   state.lastGame = null;
   document.getElementById('starting-topic').value = '';

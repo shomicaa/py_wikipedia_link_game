@@ -1,15 +1,17 @@
 from bs4 import BeautifulSoup
 from datetime import datetime, timezone
+from urllib.parse import unquote
 import uuid
 import requests
 
 from app.utils.models import Reference, Game
 from app.utils.db import DatabaseEngine
+from app.utils.config import config
 
 
 def _get_pagename_from_url(href: str) -> str:
     last_path = href.split("/")[-1]
-    return last_path.replace("_", " ")
+    return unquote(last_path).replace("_", " ")
 
 
 _EXCLUDED_NAMESPACES = (
@@ -35,7 +37,7 @@ def scrape_web_page(base_url: str, topic: str) -> list[Reference]:
         ref = Reference(link=href, page_name=_get_pagename_from_url(href))
         references.append(ref)
 
-    return references[:16]
+    return references[:config.reference_count]
 
 
 async def create_game(starting_url: str, goal_url: str, db: DatabaseEngine) -> dict:
